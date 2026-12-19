@@ -140,6 +140,10 @@
         <symbol id="i-tv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
             <rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/>
         </symbol>
+        <!-- smile — 문제 버전(성인/아동) -->
+        <symbol id="i-smile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>
+        </symbol>
 
         <!-- =========== 모드 / 게임 아이콘 =========== -->
         <!-- party-popper — 파티 모드 -->
@@ -208,6 +212,7 @@
             <button type="button" role="menuitem" class="menu-item" onclick="openScoreBoard()"><svg><use href="#i-trophy"/></svg>점수 관리</button>
             <button type="button" role="menuitem" class="menu-item" onclick="openGameScoreSettings()"><svg><use href="#i-target"/></svg>배점 설정</button>
             <button type="button" role="menuitem" class="menu-item" onclick="openTeamSettings()"><svg><use href="#i-users"/></svg>팀 설정</button>
+            <button type="button" role="menuitem" class="menu-item" onclick="toggleLevel()"><svg><use href="#i-smile"/></svg>문제 버전<span class="menu-state" id="level-state">성인</span></button>
             <div class="menu-divider"></div>
             <button type="button" role="menuitem" class="menu-item" onclick="toggleTvMode()"><svg><use href="#i-tv"/></svg>TV 출력 모드<span class="menu-state" id="tv-mode-state">꺼짐</span></button>
             <button type="button" role="menuitem" class="menu-item" onclick="toggleSoundPref('bgm')"><svg><use href="#i-music"/></svg>배경음악<span class="menu-state on" id="bgm-state">켜짐</span></button>
@@ -477,8 +482,9 @@
             <button class="btn-ghost" onclick="showScreen('screen-menu')" style="margin-bottom:20px"><svg width="16" height="16" style="margin-right:4px"><use href="#i-back"/></svg>게임 목록</button>
 
             <div class="panel">
-                <div class="section-title">
+                <div class="section-title pregame-head">
                     <h2 id="pregame-title">게임 설정</h2>
+                    <span class="level-pill hidden" id="pregame-level">아동 버전</span>
                 </div>
                 <div class="howto" id="pregame-howto">
                     <svg><use href="#i-bulb"/></svg>
@@ -1387,15 +1393,19 @@ function prepareGame(type, keepSettings = false) {
     rnd.onclick = () => { App.game.category = 'random'; prepareGame(type, true); };
     cCon.appendChild(rnd);
 
-    if (DB[type]) {
-        Object.keys(DB[type]).forEach(k => {
-            const btn = document.createElement('button');
-            btn.className = App.game.category === k ? 'chip active' : 'chip';
-            btn.textContent = k;
-            btn.onclick = () => { App.game.category = k; prepareGame(type, true); };
-            cCon.appendChild(btn);
-        });
+    // 지금 버전(성인/아동)에 문제가 없는 주제는 숨김 — 숨겨진 주제가 선택돼 있었다면 전체 랜덤으로
+    const cats = levelCategories(type);
+    if (App.game.category !== 'random' && !cats.includes(App.game.category)) {
+        App.game.category = 'random';
+        rnd.className = 'chip active';
     }
+    cats.forEach(k => {
+        const btn = document.createElement('button');
+        btn.className = App.game.category === k ? 'chip active' : 'chip';
+        btn.textContent = k;
+        btn.onclick = () => { App.game.category = k; prepareGame(type, true); };
+        cCon.appendChild(btn);
+    });
 
     // 시간/문제수/난이도 설정 토글
     document.getElementById('difficulty-section').classList.add('hidden');
@@ -1472,6 +1482,38 @@ function refreshStage() {
     renderTicks();
     updateComboBadge();
     updateStageScore();
+}
+
+/* ---------- 문제 버전 — 성인 / 아동 (별도 키에 저장, 점수·진행 기록과 무관) ----------
+   questions.js 항목의 only 표시:  only:"adult" = 성인 버전에만,  only:"kid" = 아동 버전에만,  없으면 두 버전 공통 */
+const LEVEL_KEY = 'partygame_level';
+let questionLevel = 'adult';
+const isKidLevel = () => questionLevel === 'kid';
+const fitsLevel = item => !item || typeof item !== 'object' || !item.only || item.only === questionLevel;
+function levelItems(type, cat) {
+    const list = (DB[type] && DB[type][cat]) || [];
+    return list.filter(fitsLevel);
+}
+function levelCategories(type) {
+    return Object.keys(DB[type] || {}).filter(k => levelItems(type, k).length > 0);
+}
+function applyLevel(lv) {
+    questionLevel = lv === 'kid' ? 'kid' : 'adult';
+    const st = document.getElementById('level-state');
+    if (st) {
+        st.textContent = isKidLevel() ? '아동' : '성인';
+        st.classList.toggle('on', isKidLevel());
+    }
+    const pill = document.getElementById('pregame-level');
+    if (pill) pill.classList.toggle('hidden', !isKidLevel());
+}
+function toggleLevel() {
+    applyLevel(isKidLevel() ? 'adult' : 'kid');
+    try { localStorage.setItem(LEVEL_KEY, questionLevel); } catch (e) {}
+    // 라운드 설정 화면에 있으면 주제 목록을 새 버전에 맞게 다시 그림
+    const cur = document.querySelector('.screen.active');
+    if (cur && cur.id === 'screen-pregame' && App.game.type) prepareGame(App.game.type, true);
+    else Sound.play('tap');
 }
 
 /* ---------- TV 출력 모드 — 미러링은 감지 불가하므로 수동 토글, 별도 키에 저장 ---------- */
@@ -1606,7 +1648,7 @@ function loadGameData() {
         // relay/이어서 말해요 — 카테고리 선택 가능하도록 통합 처리
         if (category === 'random' || (type === 'relay' && (!category || category === 'random'))) {
             Object.keys(DB[type] || {}).forEach(catKey => {
-                const catItems = DB[type][catKey];
+                const catItems = levelItems(type, catKey);
                 const withCat = catItems.map(item =>
                     typeof item === 'string'
                         ? { q: item, a: item, _cat: catKey }
@@ -1615,7 +1657,7 @@ function loadGameData() {
                 raw = raw.concat(withCat);
             });
         } else {
-            const source = DB[type][category] || [];
+            const source = levelItems(type, category);
             raw = source.map(item =>
                 typeof item === 'string'
                     ? { q: item, a: item, _cat: category }
@@ -2748,6 +2790,7 @@ window.addEventListener('DOMContentLoaded', () => {
     // 결과 모달은 Esc로 닫히지 않도록 — 버튼 선택을 강제해 어중간한 상태 방지
     document.getElementById('modal-result').addEventListener('cancel', e => e.preventDefault());
     try { applyDisplayMode(localStorage.getItem(DISPLAY_KEY)); } catch (e) {}
+    try { applyLevel(localStorage.getItem(LEVEL_KEY)); } catch (e) { applyLevel('adult'); }
     loadSoundPrefs();
     const oc = document.getElementById('offline-count'); if (oc) oc.textContent = OFF_GAMES.length;
     const mf = document.getElementById('mode-foot');

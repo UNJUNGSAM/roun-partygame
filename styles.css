@@ -369,6 +369,18 @@ button:focus:not(:focus-visible) { outline: none; }
     line-height: 1.55;
 }
 .section-title { margin-bottom: 20px; }
+/* 라운드 설정 제목 옆 '아동 버전' 표시 — 설정 메뉴에서 바꾼 문제 버전을 사회자가 잊지 않게 */
+.pregame-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.level-pill {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--accent-2-tint);
+    color: #56633f;
+    margin-top: 4px;
+    white-space: nowrap;
+}
 .section-title h2 {
     font-family: var(--font-display);
     font-weight: 700;

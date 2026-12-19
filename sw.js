@@ -4,7 +4,7 @@
 // - 글꼴·라이브러리: 바뀌지 않으므로 저장해 둔 파일을 먼저 씁니다.
 // 파일 구성을 크게 바꾸면 VERSION 숫자를 올려 주세요 (옛 저장분이 지워집니다).
 // =============================================================
-const VERSION = 'partygame-v3';
+const VERSION = 'partygame-v4';
 const CORE = [
     './', 'index.html', 'styles.css', 'questions.js', 'characters.js', 'games-offline.js', 'family-anim.js', 'family-scenes.js',
     'fonts/fonts.css', 'fonts/LINESeedKR-Bd.woff2', 'fonts/outfit-latin-wght-normal.woff2', 'fonts/Gaegu-Bold-subset.woff2',
